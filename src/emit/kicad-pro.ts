@@ -58,10 +58,11 @@ export function boardProjectSettings(board: Board): { rules: Record<string, numb
       // Ultiboard has no separate hole clearance: its clearance applies to
       // every object (KiCad's own default, 0.25 mm, is not in the source).
       min_hole_clearance: mm(r.clearance.trace),
-      // Nor minimum drill / via sizes: KiCad's defaults (0.3 mm, 0.5 mm)
+      // Nor minimum drill / via sizes: KiCad's defaults (0.3 mm, 0.5 mm, 0.1 mm ring)
       // would flag Ultiboard's own default via (0.299998 mm drill).
       min_through_hole_diameter: 0,
       min_via_diameter: 0,
+      min_via_annular_width: 0,
     },
     netSettings: {
       classes: [netClass("Default", r.clearance.trace, r.trackWidth, r, 2147483647), ...ordered.map(([name, c], i) => netClass(name, c.clearance, c.width, r, i))],

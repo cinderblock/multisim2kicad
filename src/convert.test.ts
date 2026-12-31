@@ -308,7 +308,7 @@ describe("design rules (C7)", () => {
       { netclass: netClassName(203_200, 101_600), pattern: "B" },
       { netclass: netClassName(203_200, 101_600), pattern: "C" },
     ]);
-    expect(pro.rules).toEqual({ min_track_width: 0.1016, min_copper_edge_clearance: 0.2032, min_hole_clearance: 0.1016, min_through_hole_diameter: 0, min_via_diameter: 0 });
+    expect(pro.rules).toEqual({ min_track_width: 0.1016, min_copper_edge_clearance: 0.2032, min_hole_clearance: 0.1016, min_through_hole_diameter: 0, min_via_diameter: 0, min_via_annular_width: 0 });
   });
 
   test("separate pad / via clearances become custom rules", () => {
