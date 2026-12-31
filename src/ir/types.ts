@@ -72,6 +72,8 @@ export interface Component {
   pads: Pad[];
   /** Silk / fab / courtyard / 3D outline graphics owned by the part, absolute. */
   graphics: Shape[];
+  /** Pads the part's own copper joins on purpose (a net bridge): their nets stay two. */
+  joined?: string[];
   /** The part's text attributes that KiCad can show (REFDES, VALUE, visible labels). */
   texts: ComponentText[];
 }

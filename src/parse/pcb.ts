@@ -76,6 +76,8 @@ function toTrack(item: EwElement): Track | undefined {
   };
 }
 
+const strokeOf = ({ layer, thickness, start, end }: Track): Shape => ({ kind: "polyline", layer, thickness, points: [start, end] });
+
 // Collect the (possibly multiple) Attribute children directly owned by a
 // component or pin: ...ExtentableObject > AttributeInterface > Containers >
 // AttributeContainer > Store > DataTreeContainer > Attribute. Scoped so a
@@ -195,10 +197,12 @@ function parsePin(pin: EwElement, bottom: boolean, tht: boolean): Pad | undefine
   };
 }
 
+const NET_BRIDGE_PIN = "NetBridge-Pin";
+
 const PIN_TAGS: readonly [string, boolean][] = [
   ["Through-Board-Pin", true],
   ["SMT-Pin", false],
-  ["NetBridge-Pin", false],
+  [NET_BRIDGE_PIN, false],
 ];
 
 /** Attribute elements owned directly by a component or pin (see ownAttributes). */
@@ -237,10 +241,13 @@ function parseComponent(comp: EwElement): Component {
   const name = displayText(comp.str("Name")) || attrs.get("SHAPE") || "";
   const bottom = Number(comp.get("Bottom") ?? 0) !== 0;
   const pads: Pad[] = [];
+  const joined: string[] = [];
   for (const [tag, tht] of PIN_TAGS) {
     for (const pin of collectByTag(comp.child("Group"), tag)) {
       const pad = parsePin(pin, bottom, tht);
-      if (pad) pads.push(pad);
+      if (!pad) continue;
+      pads.push(pad);
+      if (tag === NET_BRIDGE_PIN) joined.push(pad.number);
     }
   }
   const rp = comp.child("Group")?.child("RefPoint");
@@ -256,6 +263,7 @@ function parseComponent(comp: EwElement): Component {
     bottom,
     pads,
     graphics: [],
+    ...(joined.length > 1 ? { joined } : {}),
     texts: componentTexts(comp),
   };
 }
@@ -437,7 +445,9 @@ function walkGeometry(node: EwElement, out: Collected, inComponent = false): voi
       walkGeometry(item, inner, true);
       comp.graphics = inner.shapes;
       out.components.push(comp, ...inner.components);
-      out.tracks.push(...inner.tracks);
+      // A net bridge's own copper joins two nets, so it belongs to the part, not to either net.
+      if (comp.joined) comp.graphics.push(...inner.tracks.map(strokeOf));
+      else out.tracks.push(...inner.tracks);
       out.holes.push(...inner.holes);
       out.vias.push(...inner.vias);
       out.zones.push(...inner.zones);

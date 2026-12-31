@@ -484,7 +484,7 @@ function hasCopper(pad: Pad): boolean {
   return s.kind === "custom" || (s.kind === "circle" ? s.diameter > 0 : s.width > 0 && s.height > 0);
 }
 
-function emitPad(pad: Pad, f: Frame, net: NetRef | undefined): string {
+function emitPad(pad: Pad, f: Frame, net: NetRef | undefined, solid = false): string {
   const thru = pad.drillDiameter > 0;
   const type = thru ? "thru_hole" : "smd";
   const layers = thru
@@ -529,8 +529,9 @@ function emitPad(pad: Pad, f: Frame, net: NetRef | undefined): string {
   const rotDeg = pad.shape.kind === "circle" || pad.shape.kind === "custom" ? normDeg(f.angle) : normDeg(deg(pad.rotation));
   const at = `(at ${f.xy(pad.at.x, pad.at.y)}${rotDeg !== 0 ? ` ${+rotDeg.toFixed(6)}` : ""})`;
   const netTok = net ? ` (net ${net.idx} ${q(net.name)})` : "";
+  const zoneTok = solid ? " (zone_connect 2)" : "";
 
-  return `\t\t(pad ${q(pad.number)} ${type} ${shapeTok} ${at} (size ${size})${drill} (layers ${layers})${extra}${netTok} (uuid ${q(uuid())}))`;
+  return `\t\t(pad ${q(pad.number)} ${type} ${shapeTok} ${at} (size ${size})${drill} (layers ${layers})${extra}${netTok}${zoneTok} (uuid ${q(uuid())}))`;
 }
 
 /**
@@ -604,6 +605,7 @@ function emitFootprint(c: Component, resolve: NetResolver, lm: LayerMap, opts: P
     // hardware, fiducials, test points drawn only on the board) are
     // board-only, so "Update PCB from Schematic" keeps them.
     ...(opts.links && !link ? [`\t\t(attr board_only)`] : []),
+    ...(c.joined ? [`\t\t(net_tie_pad_groups ${q(c.joined.join(", "))})`] : []),
   ];
   const value = link?.value || c.value;
 
@@ -628,7 +630,11 @@ function emitFootprint(c: Component, resolve: NetResolver, lm: LayerMap, opts: P
     lines.push(`\t\t(fp_text user ${q(t.text)} ${at} (layer ${q(layer)}) (uuid ${q(uuid())}) ${effects})`);
   }
   for (const g of c.graphics) lines.push(...emitShape(g, lm.kicadInPart(g.layer, c.bottom), frame));
-  for (const pad of c.pads) if (hasCopper(pad)) lines.push(emitPad(pad, frame, resolve(c.reference, pad.number)));
+  // A net bridge's pads are dots inside its copper, too small for a thermal
+  // spoke to a zone, and nothing is soldered to them.
+  for (const pad of c.pads) {
+    if (hasCopper(pad)) lines.push(emitPad(pad, frame, resolve(c.reference, pad.number), c.joined?.includes(pad.number)));
+  }
   lines.push(`\t)`);
   return lines.join("\n");
 }

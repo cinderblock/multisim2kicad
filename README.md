@@ -60,6 +60,7 @@ Some Ultiboard boards list connections the board can't carry: a net-list pin the
 - Copper tracks, vias, and mounting holes
 - Every pad shape (round, square, rectangle, rounded, custom shapes; SMD pads on the right side)
 - Footprints preserving each part's rotation and side (top or bottom), with its silkscreen, fab, and courtyard drawings and its reference and value text as placed in Ultiboard
+- Net bridges as KiCad net ties, so the copper that joins their two nets is not a short
 - Power planes and copper areas as KiCad zones (net, clearance, thermal, and island settings)
 - Nets on pads, tracks, and vias
 - Silkscreen, mask, fab, and courtyard graphics (including arcs), board text, rule areas, and 3D, mechanical, and custom EW layers as named KiCad user layers

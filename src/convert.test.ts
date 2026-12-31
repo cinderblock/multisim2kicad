@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { databaseSymbols, parseSymbolPicture, symbolPictureXml } from "./db/symbols.ts";
 import type { EwDatabase } from "./db/ewdb.ts";
-import { harmonizeFootprints } from "./emit/footprint-lib.ts";
+import { emitFootprintLibrary, harmonizeFootprints } from "./emit/footprint-lib.ts";
 import { emitKicadPcb } from "./emit/kicad-pcb.ts";
 import { boardCustomRules, boardProjectSettings, netClassName } from "./emit/kicad-pro.ts";
 import { emitKicadSch, emitKicadSchProject } from "./emit/kicad-sch.ts";
@@ -115,6 +115,25 @@ describe("Design1 PCB (samples/Design1.ewprj.xml)", () => {
     const flipped = xml.replace(/(<SMT-Pin [^>]*Mirrored=")0"/, '$11"');
     const below = (x: string) => parsePcbXml(x).components.flatMap((c) => c.pads.filter((p) => p.side === "bottom")).length;
     expect([below(xml), below(flipped)]).toEqual([0, 1]);
+  });
+
+  test("a net bridge is a net tie: its copper is the part's, of neither net", () => {
+    // Make the first part a bridge between its pins, with a track of its own.
+    const xml = sample("Design1.ewprj.xml");
+    const start = xml.indexOf("<UBComponent ");
+    const end = xml.indexOf("</UBComponent>", start);
+    const track = '<Group Class="CLayoutNetBridgeHiddenGroup"><UBTrack Class="CLayoutTrack" Layer="0" LineThickness="203200"><Object><Point X="0" Y="0"/><Point X="558800" Y="0"/></Object></UBTrack></Group>';
+    const bridge = xml.slice(start, end).replaceAll("Through-Board-Pin", "NetBridge-Pin").replace(/<(\/?)LamPad/g, "<$1Pad") + track;
+    const bridged = parsePcbXml(xml.slice(0, start) + bridge + xml.slice(end));
+    expect(bridged.tracks.length).toBe(board.tracks.length);
+    const [part] = bridged.components;
+    expect(part!.joined).toEqual(part!.pads.map((p) => p.number));
+    expect(board.components.some((c) => c.joined)).toBe(false);
+    const { board: placed, library } = harmonizeFootprints(bridged);
+    const tie = `(net_tie_pad_groups "${part!.pads.map((p) => p.number).join(", ")}")`;
+    const own = (text: string) => text.includes(tie) && text.split("(zone_connect 2)").length === part!.pads.length + 1 && /\(fp_line [^\n]*"F\.Cu"/.test(text);
+    expect(own(emitKicadPcb(placed))).toBe(true);
+    expect([...emitFootprintLibrary(placed, library).values()].filter(own).length).toBe(1);
   });
 
   test("reports net-list pins the board cannot carry", () => {
