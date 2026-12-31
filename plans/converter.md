@@ -369,6 +369,10 @@ failures. The user agreed to the readiness list below.
       side (`52685fa`), net bridges as KiCad net ties (`f9b1908`), and no
       smallest ring for vias in the project (`486aff7`). Verified
       `npx multisim2kicad@0.2.4 --version`.
+- [x] **Released 0.2.5** 2026-12-31 1:11 AM PST (09:11Z), tag `v0.2.5`
+      (`95498fb`), via CI with provenance: the project's smallest track is
+      that of the net that allows the narrowest (`d4a4073`). Verified
+      `npx multisim2kicad@0.2.5 --version`.
 - [x] Drafts in `plans/launch-posts.md` (numbers updated to the 2026-11-22
       scorecard), awaiting the user's per-post yes.
 
