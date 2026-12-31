@@ -40,6 +40,9 @@ interface Mapping {
   textMirror: boolean;
 }
 
+/** A pad's side after its part changes sides, if `over`: pads may be on the other side than their part. */
+const turned = (s: Pad["side"], over: boolean): Pad["side"] => (s === "both" || !over ? s : s === "top" ? "bottom" : "top");
+
 /** Placed part -> library frame (origin 0, unrotated, top side), rounded to nm. */
 function toLibrary(c: Component): Mapping {
   const r = (deg(c.rotation) * Math.PI) / 180;
@@ -56,7 +59,7 @@ function toLibrary(c: Component): Mapping {
     // Angles (CCW): top a - rot; bottom 180 - a - rot.
     angle: (a) => toMillionths(c.bottom ? 180 - deg(a) - deg(c.rotation) : deg(a) - deg(c.rotation)),
     layer: (l) => (c.bottom ? TOP_TWIN[l] ?? l : l),
-    side: (s) => (s === "both" ? "both" : "top"),
+    side: (s) => turned(s, c.bottom),
     mirrors: c.bottom,
     textMirror: false,
   };
@@ -75,7 +78,7 @@ function toPlaced(c: Component): Mapping {
         : { x: c.origin.x + l.x * cos - l.y * sin, y: c.origin.y + l.x * sin + l.y * cos },
     angle: (a) => toMillionths(c.bottom ? 180 - deg(a) - deg(c.rotation) : deg(a) + deg(c.rotation)),
     layer: (l) => (c.bottom ? BOTTOM_TWIN[l] ?? l : l),
-    side: (s) => (s === "both" ? "both" : c.bottom ? "bottom" : "top"),
+    side: (s) => turned(s, c.bottom),
     mirrors: c.bottom,
     textMirror: c.bottom,
   };

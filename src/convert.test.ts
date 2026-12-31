@@ -108,6 +108,15 @@ describe("Design1 PCB (samples/Design1.ewprj.xml)", () => {
     );
   });
 
+  test("a pad is on its own pin's side, not always its part's", () => {
+    // Design1 only has through-hole pins; make them SMT ones, all on top.
+    const xml = sample("Design1.ewprj.xml").replaceAll("Through-Board-Pin", "SMT-Pin").replace(/<(\/?)LamPad/g, "<$1Pad")
+      .replace(/(<SMT-Pin [^>]*Mirrored=")1"/g, '$10"');
+    const flipped = xml.replace(/(<SMT-Pin [^>]*Mirrored=")0"/, '$11"');
+    const below = (x: string) => parsePcbXml(x).components.flatMap((c) => c.pads.filter((p) => p.side === "bottom")).length;
+    expect([below(xml), below(flipped)]).toEqual([0, 1]);
+  });
+
   test("reports net-list pins the board cannot carry", () => {
     // Design1's net list names U1.POEA and U1.POEC; the HAT footprint has POEA-/POEA+/POEB-/POEB+.
     expect(unconnectableWarnings(board)).toEqual([
@@ -317,6 +326,17 @@ describe("footprint library (E3)", () => {
     source: { application: "t", versionMajor: 0, versionMinor: 0, schema: 0 }, projectName: "t", sheetTitle: "t",
     workArea: { left: 0, bottom: 0, right: 0, top: 0 }, layers: [], stackup: { copper: [0, 63], thickness: 1_600_000 },
     zones: [], texts: [], ruleAreas: [], shapes: [], tracks: [], holes: [], vias: [], nets: [], components,
+  });
+
+  test("pads on the other side than their part stay there", () => {
+    const double = (ref: string, bottom: boolean): Component => {
+      const c = part(ref, 0, bottom);
+      c.pads[1]!.side = bottom ? "top" : "bottom";
+      return c;
+    };
+    const h = harmonizeFootprints(board([double("J1", false), double("J2", true)]));
+    expect(h.library.get("CAP")!.pads.map((p) => p.side)).toEqual(["top", "bottom"]);
+    expect(h.board.components.map((c) => c.pads.map((p) => p.side))).toEqual([["top", "bottom"], ["bottom", "top"]]);
   });
 
   test("copies at any angle and side share one library drawing", () => {

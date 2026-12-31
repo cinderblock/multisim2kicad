@@ -182,13 +182,16 @@ function parsePin(pin: EwElement, bottom: boolean, tht: boolean): Pad | undefine
   const geom = parsePadElement(container);
   if (!geom) return undefined;
   const drill = pin.child("LayoutDrillObject");
+  // A pin says its own side, which is not always its part's: edge connectors
+  // and double-sided USB-C plugs have pads on both.
+  const below = pin.get("Mirrored") === undefined ? bottom : Number(pin.get("Mirrored")) !== 0;
   return {
     number: ownAttributes(pin).get("NUMBER") ?? "",
     at: geom.center,
     rotation: geom.rotation,
     shape: geom.shape,
     drillDiameter: tht && drill ? 2 * Number(drill.get("Drill-Radius") ?? 0) : 0,
-    side: tht ? "both" : bottom ? "bottom" : "top",
+    side: tht ? "both" : below ? "bottom" : "top",
   };
 }
 
