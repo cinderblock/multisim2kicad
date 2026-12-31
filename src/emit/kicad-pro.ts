@@ -53,7 +53,9 @@ export function boardProjectSettings(board: Board): { rules: Record<string, numb
   const ordered = [...classes].sort((a, b) => a[1].clearance - b[1].clearance || a[1].width - b[1].width);
   return {
     rules: {
-      min_track_width: mm(r.minTrackWidth),
+      // KiCad has one minimum for the whole board, Ultiboard one per net: the
+      // smallest, or a net's own tracks would be errors.
+      min_track_width: mm(Math.min(r.minTrackWidth, ...board.nets.map((n) => n.minTrackWidth ?? r.minTrackWidth))),
       min_copper_edge_clearance: mm(r.edgeClearance),
       // Ultiboard has no separate hole clearance: its clearance applies to
       // every object (KiCad's own default, 0.25 mm, is not in the source).

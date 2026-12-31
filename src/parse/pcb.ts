@@ -289,8 +289,10 @@ function parseNets(node: EwElement): Net[] {
     // corpus board; KiCad holds one per net class.
     const clearance = ruleValue(n, "TraceClearance");
     const trackWidth = ruleValue(n, "Width");
+    const minTrackWidth = ruleValue(n, "MinWidth");
     if (clearance !== undefined) net.clearance = clearance;
     if (trackWidth !== undefined) net.trackWidth = trackWidth;
+    if (minTrackWidth !== undefined) net.minTrackWidth = minTrackWidth;
     return net;
   });
 }

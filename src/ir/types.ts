@@ -110,6 +110,7 @@ export interface Net {
   /** Ultiboard per-net rules (nm); absent = the board default. */
   clearance?: number;
   trackWidth?: number;
+  minTrackWidth?: number;
 }
 
 /** Ultiboard board-wide design rules (nm). */

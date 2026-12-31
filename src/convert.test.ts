@@ -311,6 +311,17 @@ describe("design rules (C7)", () => {
     expect(pro.rules).toEqual({ min_track_width: 0.1016, min_copper_edge_clearance: 0.2032, min_hole_clearance: 0.1016, min_through_hole_diameter: 0, min_via_diameter: 0, min_via_annular_width: 0 });
   });
 
+  test("the smallest track is that of the net that allows the narrowest", () => {
+    const nets = [
+      { name: "A", pins: [], minTrackWidth: 76_200 },
+      { name: "B", pins: [], minTrackWidth: 508_000 },
+      { name: "C", pins: [] },
+    ];
+    expect(boardProjectSettings({ ...board, nets })!.rules.min_track_width).toBe(0.0762);
+    expect(boardProjectSettings({ ...board, nets: nets.slice(1) })!.rules.min_track_width).toBe(0.1016);
+    expect(board.nets.every((n) => n.minTrackWidth === undefined || n.minTrackWidth > 0)).toBe(true);
+  });
+
   test("separate pad / via clearances become custom rules", () => {
     expect(boardCustomRules(board)).toBeUndefined();
     const dru = boardCustomRules({ ...board, rules: { ...board.rules!, clearance: { trace: 177_800, pad: 177_800, via: 254_000, area: 254_000 } } })!;
