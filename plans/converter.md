@@ -364,6 +364,11 @@ failures. The user agreed to the readiness list below.
       form rewritten for early testers (`7745fc6`). npm listed it about
       2 minutes after the publish job finished. Verified
       `npx multisim2kicad@0.2.3 --help`.
+- [x] **Released 0.2.4** 2026-12-30 9:04 PM PST (05:04Z on the 31st), tag
+      `v0.2.4` (`c0a57a8`), via CI with provenance: pads on their own pin's
+      side (`52685fa`), net bridges as KiCad net ties (`f9b1908`), and no
+      smallest ring for vias in the project (`486aff7`). Verified
+      `npx multisim2kicad@0.2.4 --version`.
 - [x] Drafts in `plans/launch-posts.md` (numbers updated to the 2026-11-22
       scorecard), awaiting the user's per-post yes.
 
